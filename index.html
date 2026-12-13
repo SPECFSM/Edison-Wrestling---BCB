@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edison Wrestling · Booster Club</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#15395b;--navy2:#0f2a44;--gold:#c9a227;--bg:#eef2f6;--card:#fff;--bd:#dde3ea;--tx:#1e293b;--mt:#64748b;--grn:#2f855a;--lgrn:#dcf3e4;--red:#c53030;--gray:#e5e7eb;--dgray:#4b5563}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;padding:18px 20px 22px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;border:18px solid rgba(201,162,39,.18)}
+header h1{margin:0;font-size:22px;letter-spacing:.5px}
+header small{color:#cbd5e1;letter-spacing:2px;text-transform:uppercase;font-size:11px}
+header .who{position:absolute;right:16px;bottom:10px;font-size:12px;color:#cbd5e1;z-index:1}
+header .who a{color:var(--gold);cursor:pointer;margin-left:8px}
+main{max-width:980px;margin:0 auto;padding:16px}
+.mo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.mo b{flex:1;text-align:center;font-size:19px;color:var(--navy)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--navy);background:#fff;color:var(--navy);padding:8px 14px}
+button.pri{background:var(--navy);color:#fff}
+button.pri:hover{background:var(--navy2)}
+button.del{border-color:var(--red);color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;border-top:4px solid var(--navy)}
+.tile small{color:var(--mt);font-size:12px;text-transform:uppercase;letter-spacing:1px}
+.tile b{display:block;font-size:21px;margin-top:4px}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.bar .sp{flex:1}
+select,input,textarea{font:inherit;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--tx);width:100%}
+.list{background:var(--card);border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:1fr 96px 92px 110px 150px;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--bd)}
+.row:last-child{border-bottom:0}
+.row.hd{background:#f1f5f9;font-size:12px;color:var(--mt);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.row .nm{color:var(--navy);font-weight:600;cursor:pointer}
+.row .nm:hover{text-decoration:underline}
+.row .nt{display:block;font-size:12px;color:var(--mt);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{text-align:right;font-weight:700}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.pill.Deposit{background:var(--lgrn);color:var(--grn)}
+.pill.Expense{background:#fde8e8;color:var(--red)}
+.rc{font-weight:700;border:0}
+.rc.no{background:var(--gray);color:var(--dgray)}
+.rc.yes{background:var(--lgrn);color:#1f6b45}
+.empty{padding:30px;text-align:center;color:var(--mt)}
+.ov{position:fixed;inset:0;background:rgba(15,42,68,.45);display:flex;align-items:center;justify-content:center;z-index:9;padding:12px}
+.box{background:#fff;border-radius:12px;padding:20px;width:min(460px,100%);max-height:94vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.box h2{margin:0 0 10px;color:var(--navy);font-size:18px}
+.box label{display:block;font-size:12px;color:var(--mt);margin:10px 0 4px;text-transform:uppercase;letter-spacing:1px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;gap:8px;margin-top:16px}
+.login{max-width:380px;margin:40px auto;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:24px}
+.login h2{margin:0 0 6px;color:var(--navy)}
+.msg{font-size:13px;margin-top:10px;color:var(--mt)}
+.err{color:var(--red)}
+@media(max-width:700px){
+ .tiles{grid-template-columns:1fr 1fr}
+ .row{grid-template-columns:1fr auto;gap:4px 10px}
+ .row.hd{display:none}
+ .row .d{font-size:12px;color:var(--mt)} .row .amt{grid-row:1;grid-column:2}
+ .row .t{grid-column:1} .row .r{grid-column:2;grid-row:2/4} 
+ header .who{position:static;margin-top:8px}
+}
+</style>
+</head>
+<body>
+<header><small>Edison High School</small><h1>Wrestling Booster Club</h1><div class="who" id="who"></div></header>
+<main id="app"></main>
+<script>
+const sb=supabase.createClient("https://ilckdzjpznecfoojfmqs.supabase.co","sb_publishable_Gf9F_v7Afx_SWpMHc69_pQ_E15NoVMc");
+const app=document.getElementById("app");
+let cur=new Date(); cur.setDate(1); let rows=[], filt="All";
+const money=v=>(v<0?"-":"")+"$"+Math.abs(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmtD=s=>{const [y,m,d]=s.split("-");return new Date(y,m-1,d).toLocaleDateString("en-US",{month:"short",day:"numeric"})};
+
+function loginView(note){
+  document.getElementById("who").innerHTML="";
+  app.innerHTML=`<div class="login"><h2>Sign in</h2><div class="msg">Booster Club treasury</div>
+  <label class="msg">Email</label><input id="em" type="email" autocomplete="username">
+  <label class="msg">Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="btns"><button class="pri" onclick="signIn()">Sign in</button><button onclick="signUp()">Create account</button></div>
+  <div class="msg" id="lm">${note||""}</div></div>`;
+  document.getElementById("pw").onkeydown=e=>{if(e.key==="Enter")signIn()};
+}
+async function signIn(){
+  const r=await sb.auth.signInWithPassword({email:em.value.trim(),password:pw.value});
+  if(r.error){lm.innerHTML=`<span class="err">${esc(r.error.message)}</span>`;return}
+  start();
+}
+async function signUp(){
+  if(pw.value.length<6){lm.innerHTML=`<span class="err">Use a password of at least 6 characters.</span>`;return}
+  const r=await sb.auth.signUp({email:em.value.trim(),password:pw.value});
+  if(r.error){lm.innerHTML=`<span class="err">${esc(r.error.message)}</span>`;return}
+  lm.textContent="Account created. Once it's turned on, you can sign in here.";
+}
+async function signOut(){await sb.auth.signOut();loginView()}
+
+async function start(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){loginView();return}
+  document.getElementById("who").innerHTML=esc(session.user.email)+`<a onclick="signOut()">Sign out</a>`;
+  const m=await sb.from("members").select("email");
+  if(!m.data||!m.data.length){app.innerHTML=`<div class="login"><h2>Almost there</h2><div class="msg">Your account isn't turned on yet. Once it is, refresh this page.</div></div>`;return}
+  load();
+}
+async function load(){
+  const a=ymd(cur), e=ymd(new Date(cur.getFullYear(),cur.getMonth()+1,0));
+  const r=await sb.from("entries").select("*").gte("entry_date",a).lte("entry_date",e).order("entry_date").order("created_at");
+  if(r.error){app.innerHTML=`<p class="err">${esc(r.error.message)}</p>`;return}
+  rows=r.data; draw();
+}
+function move(n){cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);load()}
+function draw(){
+  let dep=0,exp=0,open=0; rows.forEach(x=>{ if(x.type==="Deposit")dep+=+x.amount; else exp+=+x.amount; if(x.receipt!=="Collected")open++; });
+  const bal=dep-exp, list=rows.filter(x=>filt==="All"||(filt==="Missing receipts"?x.receipt!=="Collected":x.type===filt));
+  const tile=(l,v,c,t)=>`<div class="tile" style="border-top-color:${c}"><small>${l}</small><b style="color:${c}">${t??money(v)}</b></div>`;
+  app.innerHTML=`<div class="mo"><button onclick="move(-1)">‹</button><b>${cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button onclick="move(1)">›</button></div>
+  <div class="tiles">${tile("Total Deposits",dep,"#2f855a")}${tile("Total Expenses",exp,"#c53030")}${tile("Balance",bal,bal<0?"#c53030":"#15395b")}${tile("Receipts Missing",0,"#c9a227",open)}</div>
+  <div class="bar"><button class="pri" onclick="edit()">+ New Entry</button><span class="sp"></span>
+  <select style="width:auto" onchange="filt=this.value;draw()">${["All","Deposit","Expense","Missing receipts"].map(k=>`<option ${k===filt?"selected":""}>${k}</option>`).join("")}</select></div>
+  <div class="list"><div class="row hd"><span>Item</span><span>Date</span><span>Type</span><span style="text-align:right">Amount</span><span>Receipt</span></div>
+  ${list.map(x=>`<div class="row"><span class="nm" onclick="edit('${x.id}')">${esc(x.item)}${x.notes?`<span class="nt">${esc(x.notes)}</span>`:""}</span>
+   <span class="d">${fmtD(x.entry_date)}</span><span class="t"><span class="pill ${x.type}">${x.type}</span></span>
+   <span class="amt" style="color:${x.type==="Deposit"?"#2f855a":"#1e293b"}">${x.type==="Deposit"?"+":"-"}${money(x.amount)}</span>
+   <span class="r"><select class="rc ${x.receipt==="Collected"?"yes":"no"}" onchange="setRc('${x.id}',this.value)"><option ${x.receipt!=="Collected"?"selected":""}>Not Collected</option><option ${x.receipt==="Collected"?"selected":""}>Collected</option></select></span></div>`).join("")||`<div class="empty">No entries this month yet.</div>`}</div>`;
+}
+async function setRc(id,v){
+  const r=await sb.from("entries").update({receipt:v,updated_at:new Date().toISOString()}).eq("id",id);
+  if(r.error){alert(r.error.message);return} rows.find(x=>x.id===id).receipt=v; draw();
+}
+function edit(id){
+  const x=id?rows.find(r=>r.id===id):{item:"",entry_date:ymd(new Date(cur.getFullYear()===new Date().getFullYear()&&cur.getMonth()===new Date().getMonth()?new Date():cur)),type:"Expense",amount:"",receipt:"Not Collected",notes:""};
+  const o=document.createElement("div"); o.className="ov"; o.id="ov";
+  o.innerHTML=`<div class="box"><h2>${id?"Edit":"New"} Entry</h2>
+  <label>Item</label><input id="f_item" value="${esc(x.item)}">
+  <div class="g2"><div><label>Date</label><input id="f_date" type="date" value="${x.entry_date}"></div>
+  <div><label>Type</label><select id="f_type"><option ${x.type==="Expense"?"selected":""}>Expense</option><option ${x.type==="Deposit"?"selected":""}>Deposit</option></select></div></div>
+  <div class="g2"><div><label>Amount</label><input id="f_amt" type="number" step="0.01" min="0" value="${x.amount}"></div>
+  <div><label>Receipt</label><select id="f_rc"><option ${x.receipt!=="Collected"?"selected":""}>Not Collected</option><option ${x.receipt==="Collected"?"selected":""}>Collected</option></select></div></div>
+  <label>Notes / Details</label><textarea id="f_notes" rows="3">${esc(x.notes)}</textarea>
+  <div class="btns"><button class="pri" onclick="save('${id||""}')">Save</button><button onclick="ov.remove()">Cancel</button>
+  ${id?`<span style="flex:1"></span><button class="del" onclick="del('${id}')">Delete</button>`:""}</div><div class="msg" id="em2"></div></div>`;
+  document.body.appendChild(o); f_item.focus();
+}
+async function save(id){
+  const row={item:f_item.value.trim(),entry_date:f_date.value,type:f_type.value,amount:+f_amt.value||0,receipt:f_rc.value,notes:f_notes.value.trim()||null,updated_at:new Date().toISOString()};
+  if(!row.item){em2.innerHTML=`<span class="err">Item is required.</span>`;return}
+  if(!row.entry_date){em2.innerHTML=`<span class="err">Date is required.</span>`;return}
+  const r=id?await sb.from("entries").update(row).eq("id",id):await sb.from("entries").insert(row);
+  if(r.error){em2.innerHTML=`<span class="err">${esc(r.error.message)}</span>`;return}
+  ov.remove(); const [y,m]=row.entry_date.split("-"); cur=new Date(+y,m-1,1); load();
+}
+async function del(id){
+  if(!confirm("Delete this entry?"))return;
+  const r=await sb.from("entries").delete().eq("id",id); if(r.error){alert(r.error.message);return}
+  ov.remove(); load();
+}
+start();
+</script>
+</body>
+</html>
