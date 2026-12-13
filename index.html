@@ -6,7 +6,7 @@
 <title>Edison Wrestling · Booster Club</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--navy:#15395b;--navy2:#0f2a44;--gold:#c9a227;--bg:#eef2f6;--card:#fff;--bd:#dde3ea;--tx:#1e293b;--mt:#64748b;--grn:#2f855a;--lgrn:#dcf3e4;--red:#c53030;--gray:#e5e7eb;--dgray:#4b5563}
+:root{--navy:#2f855a;--navy2:#22663f;--gold:#c9a227;--bg:#eef2f6;--card:#fff;--bd:#dde3ea;--tx:#1e293b;--mt:#64748b;--grn:#2f855a;--lgrn:#dcf3e4;--red:#c53030;--gray:#e5e7eb;--dgray:#4b5563}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx)}
 header{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;padding:18px 20px 22px;position:relative;overflow:hidden}
@@ -118,7 +118,7 @@ function draw(){
   const bal=dep-exp, list=rows.filter(x=>filt==="All"||(filt==="Missing receipts"?x.receipt!=="Collected":x.type===filt));
   const tile=(l,v,c,t)=>`<div class="tile" style="border-top-color:${c}"><small>${l}</small><b style="color:${c}">${t??money(v)}</b></div>`;
   app.innerHTML=`<div class="mo"><button onclick="move(-1)">‹</button><b>${cur.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</b><button onclick="move(1)">›</button></div>
-  <div class="tiles">${tile("Total Deposits",dep,"#2f855a")}${tile("Total Expenses",exp,"#c53030")}${tile("Balance",bal,bal<0?"#c53030":"#15395b")}${tile("Receipts Missing",0,"#c9a227",open)}</div>
+  <div class="tiles">${tile("Total Deposits",dep,"#2f855a")}${tile("Total Expenses",exp,"#c53030")}${tile("Balance",bal,bal<0?"#c53030":"#0b6e4f")}${tile("Receipts Missing",0,"#c9a227",open)}</div>
   <div class="bar"><button class="pri" onclick="edit()">+ New Entry</button><span class="sp"></span>
   <select style="width:auto" onchange="filt=this.value;draw()">${["All","Deposit","Expense","Missing receipts"].map(k=>`<option ${k===filt?"selected":""}>${k}</option>`).join("")}</select></div>
   <div class="list"><div class="row hd"><span>Item</span><span>Date</span><span>Type</span><span style="text-align:right">Amount</span><span>Receipt</span></div>
